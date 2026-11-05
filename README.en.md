@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
+![wechat-agent-bridge workflow overview (Chinese and English)](assets/skill-map.png)
+
 Forward incoming WeChat text to an agent on your computer and send its answer back to WeChat. You can message the computer while away from your desk.
 
 The bridge uses the WeChat iLink channel and a configurable agent adapter. It is not tied to Kimi, Claude, or Codex. Each agent has different startup arguments, output formats, and session handling, so it needs a suitable adapter. Entering an arbitrary CLI name does not make it compatible.
