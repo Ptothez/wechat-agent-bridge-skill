@@ -176,8 +176,14 @@ export async function getUpdates({ baseUrl, token, getUpdatesBuf = '', signal })
   }
 }
 
+export function conversationSendAllowed(argv = process.argv, env = process.env) {
+  if (env.WECHAT_ALLOW_PROACTIVE_SEND === '1') return true
+  return typeof argv[1] === 'string' && argv[1].endsWith('bridge.mjs') && argv.includes('--serve')
+}
+
 /** Send a text message. contextToken keeps the conversation context. */
 export async function sendText({ baseUrl, token, toUserId, text, contextToken, signal }) {
+  if (!conversationSendAllowed()) throw new ILinkError('proactive-send-disabled', 'Proactive WeChat sending is disabled outside the active --serve bridge')
   const response = await requestJson({
     method: 'POST',
     baseUrl,

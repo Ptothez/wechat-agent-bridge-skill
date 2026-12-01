@@ -3,6 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runAgent } from './agent.mjs'
+import { conversationSendAllowed, sendText } from './ilink.mjs'
 const dir = mkdtempSync(join(tmpdir(), 'wechat-adapter-test-'))
 const adapter = join(dir, 'adapter.mjs')
 const config = join(dir, 'adapter.local.json')
@@ -17,4 +18,23 @@ writeFileSync(config, JSON.stringify({ command: process.execPath, args: [adapter
 assert.equal((await runAgent({ cwd: dir, text: 'wait' })).ok, false)
 delete process.env.WECHAT_AGENT_CONFIG
 assert.equal((await runAgent({ cwd: dir, text: 'missing' })).ok, false)
-console.log('6 adapter checks passed; no real account or agent used')
+const previousSendFlag = process.env.WECHAT_ALLOW_PROACTIVE_SEND
+const previousFetch = globalThis.fetch
+let requests = 0
+try {
+  delete process.env.WECHAT_ALLOW_PROACTIVE_SEND
+  globalThis.fetch = async () => { requests++; return Response.json({ ret: 0 }) }
+  const input = { baseUrl: 'https://fixture.invalid/', token: 'fixture', toUserId: 'owner', text: 'not-sent' }
+  assert.equal(conversationSendAllowed(['node', 'bridge.mjs'], {}), false)
+  await assert.rejects(sendText(input), error => error?.code === 'proactive-send-disabled')
+  assert.equal(requests, 0)
+  assert.equal(conversationSendAllowed(['node', 'bridge.mjs', '--serve'], {}), true)
+  process.env.WECHAT_ALLOW_PROACTIVE_SEND = '1'
+  await sendText(input)
+  assert.equal(requests, 1)
+} finally {
+  globalThis.fetch = previousFetch
+  if (previousSendFlag === undefined) delete process.env.WECHAT_ALLOW_PROACTIVE_SEND
+  else process.env.WECHAT_ALLOW_PROACTIVE_SEND = previousSendFlag
+}
+console.log('6 adapter checks and send-isolation checks passed; no real account, agent or network used')

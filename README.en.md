@@ -64,6 +64,7 @@ Send text normally. Use `/ctx` to list contexts, `/use name` to switch, and `/ne
 
 - Messages reach your chosen agent and its model provider. Agents with file or command permissions can operate the computer. Permissions depend on your agent and adapter configuration.
 - Credentials, inbox messages, and session identifiers stay in the local state directory and are not part of this repository. The default is under LOCALAPPDATA on Windows or the user directory elsewhere. Override with WECHAT_BRIDGE_STATE_DIR; keep it outside public repositories.
+- Only the active `--serve` bridge may send conversation replies. Other processes using the shared send function are denied by default; possessing owner credentials alone does not authorize proactive sending. To allow another tool to send proactively, obtain explicit user approval and set `WECHAT_ALLOW_PROACTIVE_SEND=1` in that process environment. Pending records and original tasks are not deleted or stopped by this policy.
 - Text only: incoming image content is not downloaded or recognized. The bridge has no guaranteed-delivery task queue. An abrupt exit can lose a reply; do not rely on it for strict delivery guarantees.
 - Timeouts stop the direct child process. Some CLIs may leave descendant processes running. Check the actual result before retrying to avoid repeating an action.
 - Local mock-adapter tests cover invocation and failure handling. New-user QR pairing and every agent's real CLI have not been verified.
